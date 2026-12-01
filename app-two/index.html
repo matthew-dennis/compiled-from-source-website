@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>App Two · Compiled from Source</title>
+  <meta name="description" content="App Two for iPhone and Mac: features, support and privacy.">
+  <meta name="theme-color" content="#252529">
+  <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="../favicon-32.png?v=3" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
+  <link rel="stylesheet" href="../terminal.css">
+  <script>document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('cfs-on')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('power-on');sessionStorage.setItem('cfs-on','1')}}catch(e){}</script>
+</head>
+<body data-root="../">
+  <div class="screen">
+    <header class="topbar">
+      <a class="title" href="../">compiled from source</a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="../" data-run="cd ~">home</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a href="#about" data-run="cat README.md">app-two</a>
+        <a href="#features" data-run="cat FEATURES.md">features</a>
+        <a href="#support" data-run="cat SUPPORT.md">support</a>
+        <a href="privacy/" data-run="cat PRIVACY.md" data-name="privacy" data-desc="privacy policy">privacy</a>
+        <a href="#" data-run="help">help</a>
+      </nav>
+      <span class="copy">© <span class="year">2026</span> Compiled from Source</span>
+    </header>
+
+    <main class="term" id="term">
+      <section class="block" id="about" data-name="about" data-cmd="cat README.md" data-desc="about App Two">
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat README.md</span></p>
+        <div class="out">
+          <h1># App Two</h1>
+          <p>What App Two does, in a few words. <em class="placeholder">(placeholder)</em></p>
+          <p class="dim">platforms: iphone, mac</p>
+          <p class="links">
+            <!-- TODO: replace with the App Store link, e.g. https://apps.apple.com/app/id0000000000 -->
+            <a href="#">[download on the app store]</a>
+          </p>
+          <dl class="menu">
+            <dt><a href="#features" data-run="cat FEATURES.md">cat FEATURES.md</a></dt><dd>what it does</dd>
+            <dt><a href="#support" data-run="cat SUPPORT.md">cat SUPPORT.md</a></dt><dd>help &amp; contact</dd>
+            <dt><a href="privacy/" data-run="cat PRIVACY.md">cat PRIVACY.md</a></dt><dd>privacy policy</dd>
+            <dt><a href="../" data-run="cd ..">cd ..</a></dt><dd>all apps</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="block" id="features" data-name="features" data-cmd="cat FEATURES.md" data-desc="what App Two does">
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat FEATURES.md</span></p>
+        <div class="out">
+          <ul class="list">
+            <li>Feature one <em class="placeholder">(placeholder)</em></li>
+            <li>Feature two</li>
+            <li>Feature three</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Support: use https://<your-domain>/app-two/#support as the App Store "Support URL" -->
+      <section class="block" id="support" data-name="support" data-cmd="cat SUPPORT.md" data-desc="help &amp; contact">
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat SUPPORT.md</span></p>
+        <div class="out">
+          <dl class="qa">
+            <dt>How do I restore a purchase?</dt>
+            <dd>Settings › Restore Purchases, signed in with the same Apple Account. <em class="placeholder">(placeholder)</em></dd>
+            <dt>How do I get a refund?</dt>
+            <dd>Refunds are handled by Apple at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</dd>
+          </dl>
+          <!-- TODO: replace with your real support address -->
+          <p>email: <a href="mailto:support@example.com?subject=App%20Two">support@example.com</a></p>
+        </div>
+      </section>
+
+      <form class="cmd prompt-line" id="prompt" autocomplete="off">
+        <label for="cmd-input" class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</label>
+        <span class="input-wrap"><input id="cmd-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Type a command, for example help"><span class="cursor" aria-hidden="true"></span></span>
+      </form>
+    </main>
+
+  </div>
+
+  <script src="../terminal.js" defer></script>
+</body>
+</html>

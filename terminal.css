@@ -1,0 +1,286 @@
+/* ---------- Tokens: charcoal grey + a calm terminal blue ---------- */
+:root {
+  --bg: #2D2D32;        /* charcoal grey screen */
+  --text: #dcdfe4;      /* default foreground: neutral light grey */
+  --bright: #f4f5f7;    /* bold / headings */
+  --muted: #b0b5bd;
+  --dim: #9097a1;
+  --accent: #4aa3df;    /* terminal blue */
+  --accent-hot: #7cc4f0;/* lighter terminal blue */
+  /* Soft phosphor halo, not neon: a faint core and a small blue spread. */
+  --glow: 0 0 1px rgba(255, 255, 255, .22), 0 0 5px rgba(74, 163, 223, .22);
+  --glow-strong: 0 0 1px rgba(255, 255, 255, .45), 0 0 6px rgba(74, 163, 223, .55), 0 0 14px rgba(74, 163, 223, .25);
+  /* System monospace: SF Mono on Apple devices. No web fonts, no third-party requests. */
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --size: 14px;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+/* The page is exactly one window tall, so it has nothing to scroll; only the terminal inside does.
+   No overflow: hidden needed (and Safari 26 handles its toolbar better when the page scrolls normally). */
+html, body { height: 100%; overscroll-behavior: none; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--size)/1.5 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+/* A terminal has one font size: headings are just bold. */
+h1, h2, h3, p, ul, ol, dl, dd { font-size: 1em; margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 700; color: var(--bright); }
+ul, ol { list-style: none; }
+a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(74, 163, 223, .55); text-underline-offset: 2px; }
+a:hover { color: var(--bg); background: var(--accent); text-decoration: none; text-shadow: none; }
+::selection { background: var(--accent); color: var(--bg); }
+:focus-visible { outline: 1px solid var(--accent-hot); outline-offset: 1px; }
+.dim { color: var(--dim); }
+/* Placeholder notes: dim italic, so they read as notes rather than content. */
+.placeholder { color: var(--dim); font-style: italic; }
+
+/* ---------- Full-screen window ---------- */
+.screen {
+  /* Exactly one window tall; the page never scrolls (see html, body), only the terminal inside. */
+  position: relative;
+  display: flex; flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  /* Room for the fixed top bar. terminal.js keeps --topbar-h equal to its real height. */
+  padding-top: var(--topbar-h, 44px);
+  /* The whole tube glows faintly, brightest in the middle. */
+  background: radial-gradient(ellipse 90% 80% at 50% 45%, rgba(255, 255, 255, .035), transparent 75%), var(--bg);
+  overflow: hidden;
+}
+/* ---------- CRT effects ---------- */
+/* Glass edge glow + a light vignette that only touches the very corners, so text stays bright. */
+.screen::before {
+  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: radial-gradient(ellipse 120% 120% at center, transparent 72%, rgba(0, 0, 0, .3) 100%);
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, .25), inset 0 0 6px rgba(255, 255, 255, .06);
+}
+/* Scanlines, crawling slowly down the glass. Taller than the screen by one period so the loop is seamless. */
+.screen::after {
+  content: ""; position: absolute; left: 0; right: 0; top: -3px; bottom: 0; z-index: 6; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .025) 0 1px, rgba(0, 0, 0, .12) 1px 2px, transparent 2px 3px);
+  animation: scan-crawl 1.2s linear infinite;
+  will-change: transform;
+}
+@keyframes scan-crawl { to { transform: translateY(3px); } }
+
+/* The refresh band and flicker are layers inside .screen (added by terminal.js), not fixed to the
+   window, so the solid top bar is the only fixed element at the window's top edge. Safari 26 uses
+   fixed elements there to choose its toolbar color. */
+
+/* Refresh bar: a soft bright band rolling down the screen. */
+.crt-roll {
+  position: absolute; left: 0; right: 0; top: 0; height: 26vh; z-index: 7; pointer-events: none;
+  background: linear-gradient(to bottom,
+    transparent, rgba(255, 255, 255, .02) 40%, rgba(255, 255, 255, .045) 50%, rgba(255, 255, 255, .02) 60%, transparent);
+  mix-blend-mode: screen;
+  animation: refresh-roll 7.5s linear infinite;
+  will-change: transform;
+}
+@keyframes refresh-roll { from { transform: translateY(-30vh); } to { transform: translateY(110vh); } }
+
+/* Brightness flicker: rare, faint blips, never a strobe. */
+.crt-flicker {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  background: rgba(255, 255, 255, .025); opacity: 0;
+  animation: flicker 5.3s infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0; }
+  2% { opacity: .7; } 3% { opacity: .15; } 4% { opacity: .5; } 5% { opacity: 0; }
+  46% { opacity: 0; } 47% { opacity: .8; } 48% { opacity: 0; }
+  78% { opacity: .25; } 80% { opacity: 0; }
+}
+
+/* Occasional horizontal sync jitter of the picture. */
+@keyframes h-jitter {
+  0%, 61%, 61.6%, 100% { transform: none; }
+  61.15% { transform: translateX(2px) skewX(-.4deg); }
+  61.35% { transform: translateX(-1px); }
+}
+
+/* Power-on, first visit per session: a hot dot, then a bright line, then the picture opens
+   at its normal brightness. The overdrive only happens while it's still a dot or a line,
+   so the picture itself never dims after it appears. */
+.power-on .screen { animation: power-on .75s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes power-on {
+  0%   { transform: scale(.02, .003); filter: brightness(6) saturate(0); }
+  35%  { transform: scale(1, .003);  filter: brightness(5) saturate(.4); }
+  50%  { transform: scale(1, .004);  filter: brightness(1) saturate(1); }
+  100% { transform: scale(1, 1);     filter: brightness(1) saturate(1); }
+}
+
+/* New output prints down the screen a few lines at a time. */
+.block.print .out, .block.print > .cmd + * { animation: print .32s steps(9, end) both; }
+@keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -2px 0); } }
+
+/* ---------- Top bar: name + section tabs (tmux status line, at the top) ---------- */
+/* A slightly darker grey than the screen and a glowing bottom edge so it reads as
+   its own strip. Fixed, with a solid background color: Safari 26 tints its toolbar to match a
+   header like this. The color is written out (not a variable) because Safari can cache a stale
+   variable for its toolbar tint. */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 6; /* above the vignette (::before), below the scanlines (::after) */
+  background-color: #252529;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, 0));
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 3ch; row-gap: 4px;
+  min-height: 44px; padding: 6px 12px;
+  /* A lit bottom edge, with its glow spilling onto the screen below. */
+  border-bottom: 1px solid rgba(74, 163, 223, .55);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .6), 0 2px 10px -6px rgba(74, 163, 223, .4);
+}
+/* Same color, weight and glow as the prompt's "guest@cfs", just larger. */
+.title {
+  flex: none;
+  font-size: 18px; font-weight: 700; letter-spacing: .02em;
+  color: var(--accent-hot); text-decoration: none; text-shadow: var(--glow);
+  white-space: nowrap;
+}
+.title:hover { color: var(--bright); background: none; text-shadow: var(--glow); }
+/* Tabs never scroll (that could hide the first ones); if they don't fit, they wrap. */
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; white-space: nowrap; }
+.tabs a {
+  color: var(--muted); text-decoration: none; text-shadow: var(--glow);
+  padding: 2px 1ch; border-radius: 2px;
+}
+/* Path separator between the site's tabs and an app's own tabs: home / app-one ... */
+.tabs .sep { color: var(--dim); padding: 0 .5ch; }
+.tabs a:hover { color: var(--bright); background: rgba(255, 255, 255, .08); }
+.tabs a.active { color: #1c1c20; background: var(--accent-hot); text-shadow: none; box-shadow: 0 0 8px rgba(124, 196, 240, .35); }
+.copy { margin-left: auto; padding-left: 2ch; font-size: 12px; color: var(--dim); white-space: nowrap; }
+/* The copyright is the first thing to go when the bar gets tight. */
+@media (max-width: 960px) { .copy { display: none; } }
+
+/* ---------- Scrollback ---------- */
+.term {
+  position: relative; z-index: 1;
+  flex: 1; overflow-y: auto;
+  padding: 8px 12px 24px;
+  text-shadow: var(--glow);
+  animation: h-jitter 9s infinite;
+  scrollbar-width: thin; scrollbar-color: #55555e transparent;
+}
+.term::-webkit-scrollbar { width: 8px; }
+.term::-webkit-scrollbar-thumb { background: #55555e; }
+
+/* Each command + its output, separated by one blank line. */
+.block { margin: 0 0 1.5em; scroll-margin-top: 8px; }
+.cmd { overflow-wrap: anywhere; }
+.ps1 { white-space: nowrap; color: var(--text); }
+.ps1 .u { color: var(--accent-hot); font-weight: 700; }
+.ps1 .path { color: var(--accent); font-weight: 700; }
+.typed { color: var(--text); }
+.out { max-width: 100ch; }
+.ok-line { color: var(--accent-hot); }
+/* Errors stay in the palette: bright white, marked with a neon-blue cross. */
+.err { color: var(--bright); }
+.err::before { content: "✗ "; color: var(--accent-hot); font-weight: 700; text-shadow: var(--glow-strong); }
+
+/* `source` easter egg: the page's real source, with light syntax coloring. Long lines wrap so it
+   never scrolls sideways on a phone. */
+.source {
+  margin: .5em 0 .75em; padding: 10px 12px; max-width: 120ch;
+  font: inherit; font-size: .92em; line-height: 1.45;
+  color: var(--muted); text-shadow: none;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  background: rgba(0, 0, 0, .18);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.source .t { color: var(--accent-hot); }
+.source .a { color: var(--bright); }
+.source .c, .source .c * { color: var(--dim); }
+
+/* `make` easter egg: keep the build log's column alignment, and color warnings like a compiler. */
+.build p, .build ~ .out p { white-space: pre-wrap; }
+.build .warn, .build .warn * { color: var(--accent-hot); }
+.build .warn::first-letter { text-transform: none; }
+
+.accent { color: var(--accent-hot); text-shadow: var(--glow-strong); }
+
+/* ---------- ls output ---------- */
+.ls { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 3ch; }
+.ls li { display: contents; }
+.ls .name { font-weight: 700; color: var(--accent-hot); }
+.ls .desc { color: var(--muted); }
+
+.links a { margin-right: 2ch; white-space: nowrap; }
+.list li::before { content: "- "; color: var(--dim); }
+
+.qa { margin-bottom: 1.5em; }
+.qa dt { color: var(--bright); }
+.qa dt::before { content: "Q: "; color: var(--accent); }
+.qa dd { color: var(--muted); margin-bottom: 1em; }
+.qa dd::before { content: "A: "; color: var(--dim); }
+
+/* ---------- Privacy policy ---------- */
+.policy { max-width: 80ch; }
+.policy h1::before { content: "# "; color: var(--dim); }
+.policy h2 { margin-top: 1.5em; color: var(--accent-hot); }
+.policy h2::before { content: "## "; color: var(--dim); }
+.policy p { margin-bottom: 1em; color: var(--muted); }
+.notice { border: 1px dashed var(--accent-hot); color: var(--bright) !important; padding: 0 1ch; }
+
+/* ---------- Prompt with block cursor ---------- */
+.prompt-line { display: flex; align-items: baseline; gap: 1ch; }
+.input-wrap { display: flex; align-items: baseline; flex: 1; min-width: 0; cursor: text; }
+#cmd-input {
+  width: 0; max-width: calc(100% - 1ch);
+  background: transparent; border: 0; outline: 0; padding: 0; margin: 0;
+  color: var(--text); font: inherit; text-shadow: inherit;
+  caret-color: transparent;
+}
+.cursor {
+  display: inline-block; width: 1ch; height: 1.2em; transform: translateY(.2em);
+  background: var(--accent-hot);
+  box-shadow: 0 0 6px rgba(124, 196, 240, .45);
+  animation: blink 1.06s steps(1) infinite;
+}
+/* Hollow cursor when the terminal doesn't have focus, like a real one. */
+.prompt-line:not(:focus-within) .cursor { background: transparent; outline: 1px solid var(--accent-hot); outline-offset: -1px; box-shadow: none; animation: none; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.help { display: grid; grid-template-columns: max-content 1fr; column-gap: 3ch; }
+.help dt a { font-weight: 700; }
+.help dd { color: var(--muted); }
+
+
+/* ---------- Clickable command menus ---------- */
+.menu { display: grid; grid-template-columns: max-content 1fr; column-gap: 3ch; margin: 1.5em 0; }
+.menu dt a { font-weight: 700; color: var(--accent-hot); }
+.menu dd { color: var(--muted); }
+.menu + p { margin-top: 0; }
+.out > .menu:last-child { margin-bottom: 0; }
+.files { display: flex; flex-wrap: wrap; column-gap: 3ch; }
+.files a { font-weight: 700; color: var(--accent-hot); }
+.ls .name, .menu dt a, .files a, .tabs a { cursor: pointer; }
+
+/* ---------- One screen at a time (only when JS runs; without JS every section shows) ---------- */
+.js section.block[data-name]:not(.active) { display: none; }
+.js .prompt-line:not(.shown) { visibility: hidden; }
+.block.typing .out { visibility: hidden; }
+.block.typing .typed::after { content: ""; display: inline-block; width: 1ch; height: 1.2em; transform: translateY(.2em); background: var(--accent-hot); }
+.cleared { display: none !important; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 640px) {
+  :root { --size: 13px; }
+  .term { padding: 6px 8px 20px; }
+  .ls { grid-template-columns: minmax(0, 1fr) max-content; }
+  .ls .name { grid-column: 1; }
+  .ls .link { grid-column: 2; grid-row: span 2; }
+  .ls .desc { grid-column: 1; margin-bottom: .75em; }
+  .topbar { flex-wrap: wrap; row-gap: 2px; padding: 6px 8px 4px; min-height: 0; }
+  .title { font-size: 16px; width: 100%; }
+  .tabs { width: 100%; margin-left: -1ch; }
+  .copy { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-roll, .crt-flicker { display: none; }
+  .screen::after, .term, .cursor, .power-on .screen, .block.print .out, .block.print > .cmd + * { animation: none; }
+}
