@@ -47,14 +47,18 @@
         <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~</span>$</span> <span class="typed">ls apps/</span></p>
         <div class="out">
           <!-- To add an app: copy one <li>, and copy the app-one/ folder (see README.md). -->
+          <!-- Icons: to use a real one, replace the <span class="icon"> with
+               <img class="icon" src="app-one/icon.png" alt=""> (a square PNG, at least 64x64). -->
           <ul class="ls">
             <li>
-              <a class="name" href="app-one/" data-run="cd app-one">app-one/</a>
+              <span class="icon" aria-hidden="true">A1</span>
+              <a class="name" href="app-one/" data-run="cd apps/app-one">app-one/</a>
               <span class="desc">What App One does, in a few words. <em class="placeholder">(placeholder)</em></span>
               <a class="link" href="#">[app store]</a>
             </li>
             <li>
-              <a class="name" href="app-two/" data-run="cd app-two">app-two/</a>
+              <span class="icon" aria-hidden="true">A2</span>
+              <a class="name" href="app-two/" data-run="cd apps/app-two">app-two/</a>
               <span class="desc">What App Two does, in a few words. <em class="placeholder">(placeholder)</em></span>
               <a class="link" href="#">[app store]</a>
             </li>

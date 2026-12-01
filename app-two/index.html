@@ -19,6 +19,8 @@
       <nav class="tabs" aria-label="Sections">
         <a href="../" data-run="cd ~">home</a>
         <span class="sep" aria-hidden="true">/</span>
+        <a href="../#apps" data-run="ls ~/apps">apps</a>
+        <span class="sep" aria-hidden="true">/</span>
         <a href="#about" data-run="cat README.md">app-two</a>
         <a href="#features" data-run="cat FEATURES.md">features</a>
         <a href="#support" data-run="cat SUPPORT.md">support</a>
@@ -30,16 +32,24 @@
 
     <main class="term" id="term">
       <section class="block" id="about" data-name="about" data-cmd="cat README.md" data-desc="about App Two">
-        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat README.md</span></p>
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</span> <span class="typed">cat README.md</span></p>
         <div class="out">
-          <h1># App Two</h1>
-          <p>What App Two does, in a few words. <em class="placeholder">(placeholder)</em></p>
-          <p class="dim">platforms: iphone, mac</p>
+          <!-- Icon: to use a real one, replace the <span class="icon icon-lg"> with
+               <img class="icon icon-lg" src="icon.png" alt=""> (a square PNG, at least 128x128). -->
+          <div class="app-head">
+            <span class="icon icon-lg" aria-hidden="true">A2</span>
+            <div>
+              <h1># App Two</h1>
+              <p>What App Two does, in a few words. <em class="placeholder">(placeholder)</em></p>
+              <p class="dim">platforms: iphone, mac</p>
+            </div>
+          </div>
           <p class="links">
             <!-- TODO: replace with the App Store link, e.g. https://apps.apple.com/app/id0000000000 -->
             <a href="#">[download on the app store]</a>
           </p>
           <dl class="menu">
+            <dt><a href="#screenshots" data-run="ls screenshots/">ls screenshots/</a></dt><dd>see it in action</dd>
             <dt><a href="#features" data-run="cat FEATURES.md">cat FEATURES.md</a></dt><dd>what it does</dd>
             <dt><a href="#support" data-run="cat SUPPORT.md">cat SUPPORT.md</a></dt><dd>help &amp; contact</dd>
             <dt><a href="privacy/" data-run="cat PRIVACY.md">cat PRIVACY.md</a></dt><dd>privacy policy</dd>
@@ -48,8 +58,39 @@
         </div>
       </section>
 
+      <section class="block" id="screenshots" data-name="screenshots" data-cmd="ls screenshots/" data-desc="see App Two in action">
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</span> <span class="typed">ls screenshots/</span></p>
+        <div class="out">
+          <!-- Screenshots: put PNGs in app-two/screenshots/ and replace each placeholder
+                 <div class="shot-screen placeholder-screen" ...>...</div>
+               with
+                 <img class="shot-screen" src="screenshots/01-home.png" alt="Describe what this screen shows">
+               Portrait iPhone screenshots fit the frames best. Add or remove <li> items as needed. -->
+          <ul class="shots">
+            <li>
+              <figure>
+                <div class="shot-frame"><div class="shot-screen placeholder-screen" role="img" aria-label="Screenshot placeholder 1"></div></div>
+                <figcaption>01-home.png <em class="placeholder">(placeholder)</em></figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <div class="shot-frame"><div class="shot-screen placeholder-screen" role="img" aria-label="Screenshot placeholder 2"></div></div>
+                <figcaption>02-detail.png <em class="placeholder">(placeholder)</em></figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <div class="shot-frame"><div class="shot-screen placeholder-screen" role="img" aria-label="Screenshot placeholder 3"></div></div>
+                <figcaption>03-settings.png <em class="placeholder">(placeholder)</em></figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section class="block" id="features" data-name="features" data-cmd="cat FEATURES.md" data-desc="what App Two does">
-        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat FEATURES.md</span></p>
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</span> <span class="typed">cat FEATURES.md</span></p>
         <div class="out">
           <ul class="list">
             <li>Feature one <em class="placeholder">(placeholder)</em></li>
@@ -61,7 +102,7 @@
 
       <!-- Support: use https://<your-domain>/app-two/#support as the App Store "Support URL" -->
       <section class="block" id="support" data-name="support" data-cmd="cat SUPPORT.md" data-desc="help &amp; contact">
-        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat SUPPORT.md</span></p>
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</span> <span class="typed">cat SUPPORT.md</span></p>
         <div class="out">
           <dl class="qa">
             <dt>How do I restore a purchase?</dt>
@@ -75,7 +116,7 @@
       </section>
 
       <form class="cmd prompt-line" id="prompt" autocomplete="off">
-        <label for="cmd-input" class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</label>
+        <label for="cmd-input" class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</label>
         <span class="input-wrap"><input id="cmd-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Type a command, for example help"><span class="cursor" aria-hidden="true"></span></span>
       </form>
     </main>

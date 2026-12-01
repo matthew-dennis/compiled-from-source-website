@@ -19,6 +19,8 @@
       <nav class="tabs" aria-label="Sections">
         <a href="../../" data-run="cd ~">home</a>
         <span class="sep" aria-hidden="true">/</span>
+        <a href="../../#apps" data-run="ls ~/apps">apps</a>
+        <span class="sep" aria-hidden="true">/</span>
         <a href="../" data-run="cat README.md" data-name="about" data-desc="about App Two">app-two</a>
         <a href="../#features" data-run="cat FEATURES.md" data-name="features" data-desc="what App Two does">features</a>
         <a href="../#support" data-run="cat SUPPORT.md" data-name="support" data-desc="help &amp; contact">support</a>
@@ -30,7 +32,7 @@
 
     <main class="term" id="term">
       <section class="block" id="privacy" data-name="privacy" data-cmd="cat PRIVACY.md" data-desc="privacy policy">
-        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</span> <span class="typed">cat PRIVACY.md</span></p>
+        <p class="cmd"><span class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</span> <span class="typed">cat PRIVACY.md</span></p>
         <article class="out policy">
           <!-- TEMPLATE: every statement below must match what App Two actually does. Delete this notice once reviewed. -->
           <p class="notice">Template: review every statement and change it to match what App Two actually does, then delete this notice.</p>
@@ -99,7 +101,7 @@
       </section>
 
       <form class="cmd prompt-line" id="prompt" autocomplete="off">
-        <label for="cmd-input" class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/app-two</span>$</label>
+        <label for="cmd-input" class="ps1"><span class="u">guest@cfs</span>:<span class="path">~/apps/app-two</span>$</label>
         <span class="input-wrap"><input id="cmd-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Type a command, for example help"><span class="cursor" aria-hidden="true"></span></span>
       </form>
     </main>

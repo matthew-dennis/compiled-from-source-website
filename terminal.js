@@ -55,6 +55,53 @@
   const defaultView = views[0];
   const navLinks = [...nav.querySelectorAll('a[data-run]')];
 
+  // ---------- accessibility ----------
+  // Name each screen for screen readers, and hide the decorative "guest@cfs:~$" prompts from them
+  // (the command itself is still read).
+  views.forEach((v) => v.setAttribute('aria-label', v.dataset.desc || v.dataset.cmd));
+  term.querySelectorAll('.cmd .ps1').forEach((el) => el.setAttribute('aria-hidden', 'true'));
+
+  // Announce each new screen politely, since content changes without a page load.
+  const live = document.createElement('div');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  live.setAttribute('aria-live', 'polite');
+  document.body.append(live);
+  let announceTimer;
+  function announce(block) {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      const cmd = block.querySelector('.typed')?.textContent || '';
+      // Read the output without decorative bits (icons, prompts) that are hidden from screen readers.
+      const copy = block.querySelector('.out')?.cloneNode(true);
+      copy?.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+      // Join text pieces with spaces, so separate lines and columns don't run together.
+      const parts = [];
+      if (copy) {
+        const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) parts.push(walker.currentNode.nodeValue);
+      }
+      const text = parts.join(' ').replace(/\s+/g, ' ').replace(/\s+([.,:;!?])/g, '$1').trim();
+      live.textContent = `${cmd}: ${text}`.slice(0, 300);
+    }, 450);
+  }
+
+  // Keyboard users who activate a command land in its output, so Tab continues through it.
+  function focusOutput() {
+    const block = term.querySelector('section.block.active, .dyn');
+    if (!block) return;
+    block.setAttribute('tabindex', '-1');
+    block.focus({ preventScroll: true });
+  }
+
+  // "Skip to content" link (hidden until focused with the keyboard).
+  const skipLink = document.createElement('a');
+  skipLink.className = 'skip-link';
+  skipLink.href = '#term';
+  skipLink.textContent = 'Skip to content';
+  skipLink.addEventListener('click', (e) => { e.preventDefault(); focusOutput(); });
+  document.body.prepend(skipLink);
+
   function clearScreen() {
     views.forEach((v) => v.classList.remove('active', 'typing'));
     term.querySelectorAll('.dyn').forEach((d) => d.remove());
@@ -69,16 +116,21 @@
 
   function markNav(cmd) {
     const c = (cmd || '').toLowerCase();
-    navLinks.forEach((a) => a.classList.toggle('active', a.dataset.run.toLowerCase() === c));
+    navLinks.forEach((a) => {
+      const on = a.dataset.run.toLowerCase() === c;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
   }
 
-  function showView(view, typed, { push = true } = {}) {
+  function showView(view, typed, { push = true, silent = false } = {}) {
     clearScreen();
     const t = view.querySelector('.typed');
     t.textContent = typed || t.dataset.text;
     view.classList.add('active');
     reprint(view);
     markNav(view.dataset.cmd);
+    if (!silent) announce(view);
     if (push) history.pushState(null, '', view === defaultView ? location.pathname + location.search : '#' + view.id);
     term.scrollTop = 0;
     unscrollPage();
@@ -91,12 +143,13 @@
     block.className = 'block dyn';
     const echo = document.createElement('p');
     echo.className = 'cmd';
-    echo.innerHTML = PS1 + ' <span class="typed"></span>';
+    echo.innerHTML = '<span class="ps1" aria-hidden="true">' + PS1 + '</span> <span class="typed"></span>';
     echo.querySelector('.typed').textContent = line;
     block.append(echo);
     term.insertBefore(block, form);
     reprint(block);
     markNav(line);
+    announce(block);
     term.scrollTop = 0;
     return block;
   }
@@ -150,7 +203,10 @@
   function ls(line, arg) {
     if (arg && arg !== '.' && arg !== './') {
       const dir = arg.replace(/\/+$/, '');
-      if (dir === 'apps' || dir === '~/apps') return go(printBlock(line), siteRoutes.apps);
+      if (dir === 'apps' || dir === '~/apps') {
+        const appsView = viewByName('apps');
+        return appsView ? showView(appsView, line) : go(printBlock(line), siteRoutes.apps);
+      }
       return printBlock(line).append(out(`<p class="err">ls: ${esc(arg)}: No such file or directory</p>`));
     }
     const files = new Map();
@@ -169,8 +225,13 @@
     if (arg === '~' || arg === '/' || (arg === '..' && atRoot)) {
       return atRoot ? showView(defaultView, line) : go(printBlock(line), ROOT);
     }
-    if (arg === '..') return go(printBlock(line), '../');
+    // App pages live in ~/apps/<app>, so ".." from an app (or its privacy page) is the app list.
+    if (arg === '..') return go(printBlock(line), ROOT + '#apps');
     const slug = arg.replace(/^(~\/|\.\.\/)+/, '').replace(/^apps\//, '').replace(/[^a-z0-9-]/g, '');
+    if (slug === 'apps') {
+      const appsView = viewByName('apps');
+      return appsView ? showView(appsView, line) : go(printBlock(line), ROOT + '#apps');
+    }
     const block = printBlock(line);
     const sub = linkByName(slug);
     if (sub) return go(block, sub.getAttribute('href'));
@@ -207,7 +268,7 @@
       store: li.querySelector('.link')?.getAttribute('href'),
     }));
     if (rows.length) return rows;
-    const slug = form.querySelector('.path').textContent.replace(/^~\/?/, '');
+    const slug = form.querySelector('.path').textContent.replace(/^~\/?/, '').replace(/^apps\//, '');
     if (!slug) return [];
     const store = [...term.querySelectorAll('section.block[data-name] a')].find((a) => /app store/i.test(a.textContent));
     return [{ name: slug, href: ROOT + slug + '/', store: store?.getAttribute('href') }];
@@ -453,8 +514,9 @@
     // Let cmd/ctrl/shift-click open real links in a new tab as usual.
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    if (finePointer) input.focus({ preventScroll: true });
-    typeAndRun(a.dataset.run);
+    const fromKeyboard = e.detail === 0; // Enter on a focused link, not a mouse click
+    if (finePointer && !fromKeyboard) input.focus({ preventScroll: true });
+    typeAndRun(a.dataset.run).then(() => { if (fromKeyboard) focusOutput(); });
   });
 
   // Clicking empty space in the terminal focuses the prompt (desktop only).
@@ -469,6 +531,8 @@
     return (id && views.find((v) => v.id === id)) || null;
   };
   window.addEventListener('popstate', () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && !hashView()) return; // an in-page anchor (like #term), not a screen
     skip = true;
     showView(hashView() || defaultView, null, { push: false });
   });
@@ -491,7 +555,7 @@
   async function intro() {
     const target = hashView();
     const view = target || defaultView;
-    showView(view, null, { push: false });
+    showView(view, null, { push: false, silent: true });
 
     let typedBefore = false;
     try { typedBefore = sessionStorage.getItem('cfs-typed') === '1'; sessionStorage.setItem('cfs-typed', '1'); } catch {}
